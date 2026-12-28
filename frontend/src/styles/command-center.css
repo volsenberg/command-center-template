@@ -1,0 +1,278 @@
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source("../") important;
+@import "@heroui/styles/base/overlay-motion.css" layer(base);
+@import "@heroui/styles/components/index.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+#app-root,
+#app-portal-root {
+  color-scheme: light;
+  --z-index-overlay: 100000;
+  --z-index-toast: 100001;
+  --spacing: 4px;
+  --radius: 8px;
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 36px;
+
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  box-sizing: border-box;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border: 0 solid var(--border, currentColor);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border: 0 solid var(--border, currentColor);
+    margin: 0;
+    padding: 0;
+  }
+
+  button {
+    appearance: button;
+  }
+
+  ol,
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  img,
+  svg,
+  canvas {
+    display: block;
+    vertical-align: middle;
+  }
+}
+
+html.dark,
+#app-root.dark,
+#app-portal-root.dark {
+  color-scheme: dark;
+}
+
+#app-root button,
+#app-root a,
+#app-root [role="button"],
+#app-portal-root button,
+#app-portal-root a,
+#app-portal-root [role="button"] {
+  touch-action: manipulation;
+}
+
+#app-root .touch-scroll,
+#app-portal-root .touch-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.35) transparent;
+}
+
+#app-root .touch-scroll::-webkit-scrollbar,
+#app-portal-root .touch-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+#app-root .touch-scroll::-webkit-scrollbar-thumb,
+#app-portal-root .touch-scroll::-webkit-scrollbar-thumb {
+  background-color: rgb(148 163 184 / 0.35);
+  border-radius: 9999px;
+}
+
+/* Command Center glassmorphic surfaces tuned for OpenFreeMap Liberty & Fiord */
+#app-root .hud-glass,
+#app-portal-root .hud-glass {
+  background-color: color-mix(in oklab, var(--surface) 84%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  box-shadow:
+    0 12px 32px -8px rgb(15 23 42 / 0.12),
+    0 2px 6px -1px rgb(15 23 42 / 0.06);
+}
+
+#app-root.dark .hud-glass,
+#app-portal-root.dark .hud-glass {
+  background-color: color-mix(in oklab, var(--surface) 82%, transparent);
+  border-color: color-mix(in oklab, var(--border) 60%, transparent);
+  box-shadow:
+    0 16px 40px -8px rgb(0 0 0 / 0.55),
+    0 2px 8px -1px rgb(0 0 0 / 0.35);
+}
+
+#app-root .hud-glass-expanded,
+#app-portal-root .hud-glass-expanded {
+  background-color: color-mix(in oklab, var(--surface) 92%, transparent);
+}
+
+#app-root.dark .hud-glass-expanded,
+#app-portal-root.dark .hud-glass-expanded {
+  background-color: color-mix(in oklab, var(--surface) 90%, transparent);
+}
+
+/* MapLibre canvas & attribution refinements */
+#app-root .maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+#app-root .maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: color-mix(in oklab, var(--surface) 78%, transparent) !important;
+  backdrop-filter: blur(8px);
+  color: var(--muted) !important;
+  border-radius: 9999px !important;
+}
+
+#app-root .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
+  margin: 0 0 8px 8px !important;
+}
+
+#app-root .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  margin: 0 8px 8px 0 !important;
+}
+
+#app-root .maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+
+@keyframes marker-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+#app-root .marker-pulse-ring {
+  animation: marker-pulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes detail-edge-nudge-left {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-2.5px);
+  }
+}
+
+@keyframes detail-edge-nudge-right {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+#app-root .detail-edge-nudge-left {
+  animation: detail-edge-nudge-left 2s ease-in-out infinite;
+}
+
+#app-root .detail-edge-nudge-right {
+  animation: detail-edge-nudge-right 2s ease-in-out infinite;
+}
+
+#app-root .group:hover .detail-edge-nudge-left,
+#app-root .group:hover .detail-edge-nudge-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-root .detail-edge-nudge-left,
+  #app-root .detail-edge-nudge-right {
+    animation: none;
+  }
+}
+
+#app-root .no-scrollbar,
+#app-portal-root .no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#app-root .no-scrollbar::-webkit-scrollbar,
+#app-portal-root .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

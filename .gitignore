@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+
+# testing
+coverage/
+
+# build outputs
+/build
+dist/
+
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+.pnpm-debug.log*
+
+# env files (ignore all env files except the safe template)
+.env*
+!.env.example
+
+# SQLite database & journal files (auto-created and seeded on first startup or via `pnpm db:seed`)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# local imports
+*.csv
+*.xlsx
+*.xls
+
+# typescript
+*.tsbuildinfo

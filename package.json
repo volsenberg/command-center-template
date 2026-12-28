@@ -1,0 +1,31 @@
+{
+  "name": "command-center-template",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Geospatial 3D Globe & Tactical Command Center template powered by React, MapLibre GL, Express, and portable SQLite.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @command-center/backend --filter @command-center/frontend dev",
+    "dev:backend": "pnpm --filter @command-center/backend dev",
+    "dev:frontend": "pnpm --filter @command-center/frontend dev",
+    "build": "pnpm --filter @command-center/backend build && pnpm --filter @command-center/frontend build",
+    "build:backend": "pnpm --filter @command-center/backend build",
+    "build:frontend": "pnpm --filter @command-center/frontend build",
+    "start:backend": "pnpm --filter @command-center/backend start",
+    "typecheck": "pnpm --filter @command-center/backend typecheck && pnpm --filter @command-center/frontend typecheck",
+    "lint": "eslint",
+    "test": "pnpm --filter @command-center/backend test && pnpm --filter @command-center/frontend test",
+    "db:seed": "pnpm --filter @command-center/backend db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "globals": "^17.4.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.56.1"
+  },
+  "packageManager": "pnpm@12.10.0"
+}
