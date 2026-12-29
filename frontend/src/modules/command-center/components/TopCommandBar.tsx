@@ -45,7 +45,10 @@ export function TopCommandBar({ children }: TopCommandBarProps) {
     activeRegion !== "nasional";
 
   return (
-    <header className="pointer-events-none relative z-30 flex shrink-0 flex-nowrap items-center justify-between gap-2 lg:gap-2.5 xl:gap-3 select-none">
+    <header
+      data-hud-edge="top"
+      className="pointer-events-none relative z-30 flex shrink-0 flex-nowrap items-center justify-between gap-2 lg:gap-2.5 xl:gap-3 select-none"
+    >
       {/* Left Brand Card */}
       <div
         title={`${APP_CONFIG.name} — ${APP_CONFIG.subtitle}`}
@@ -75,7 +78,7 @@ export function TopCommandBar({ children }: TopCommandBarProps) {
       <div className="pointer-events-auto flex h-[48px] xl:h-[56px] shrink-0 items-center gap-1.5 rounded-2xl hud-glass px-1.5">
         <Button
           size="sm"
-          variant={isDrilledDown ? "primary" : "secondary"}
+          variant={isDrilledDown ? "danger" : "secondary"}
           aria-label={isDrilledDown ? "Back to National View" : "National View"}
           onPress={() => {
             if (isDrilledDown) {
@@ -84,7 +87,11 @@ export function TopCommandBar({ children }: TopCommandBarProps) {
               dispatchCamera("indonesia");
             }
           }}
-          className="h-9 xl:h-11 min-w-9 xl:min-w-[144px] gap-1.5 xl:gap-2 rounded-xl px-2.5 lg:px-3 xl:px-3.5 text-xs font-semibold active:scale-95"
+          className={
+            isDrilledDown
+              ? "h-9 xl:h-11 min-w-9 xl:min-w-[144px] gap-1.5 xl:gap-2 rounded-xl bg-rose-600 px-2.5 lg:px-3 xl:px-3.5 text-xs font-semibold text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 active:scale-95"
+              : "h-9 xl:h-11 min-w-9 xl:min-w-[144px] gap-1.5 xl:gap-2 rounded-xl px-2.5 lg:px-3 xl:px-3.5 text-xs font-semibold active:scale-95"
+          }
         >
           <AppIcon
             icon={isDrilledDown ? ArrowLeft01Icon : MapsIcon}

@@ -5,6 +5,7 @@ import type { FieldFlowArc } from "@/modules/programs/types";
 import { ESRI_WORLD_IMAGERY_TILES, OPENFREEMAP_DARK_STYLE } from "../constants";
 import { buildFieldFlowGeoJson } from "../utils/map-geometry";
 import {
+  BOUNDARY_WALL_3D_LAYER_ID,
   buildProvinceGlowColorExpression,
   buildShareCoreColorExpression,
   FIELD_ARC_3D_LAYER_ID,
@@ -13,14 +14,24 @@ import {
   FIELD_FLOW_ORIGIN_SOURCE_ID,
   HEAT_CORE_LAYER_ID,
   HEAT_CORE_SOURCE_ID,
+  KABKOTA_BORDER_ID,
+  KABKOTA_GLOW_FILL_ID,
+  KABKOTA_GLOW_SOURCE_ID,
+  KABKOTA_HOVER_FILL_ID,
+  KABKOTA_HOVER_HALO_ID,
+  KABKOTA_HOVER_RIM_ID,
   PROVINCE_GEOJSON_URL,
   PROVINCE_GLOW_FILL_ID,
   PROVINCE_GLOW_HALO_ID,
   PROVINCE_GLOW_RIM_ID,
   PROVINCE_GLOW_SOURCE_ID,
+  PROVINCE_HOVER_FILL_ID,
+  PROVINCE_HOVER_HALO_ID,
+  PROVINCE_HOVER_RIM_ID,
   SATELLITE_LAYER_ID,
   SATELLITE_SOURCE_ID,
 } from "../utils/map-styles";
+import { BoundaryWall3dLayer } from "./boundaryWall3dLayer";
 import { FieldArc3dLayer } from "./fieldArc3dLayer";
 
 export function syncSatelliteLayerVisibility(
@@ -35,7 +46,14 @@ export function syncSatelliteLayerVisibility(
     );
   }
   for (const layer of map.getStyle()?.layers ?? []) {
-    if (layer.id === PROVINCE_GLOW_FILL_ID) continue;
+    if (
+      layer.id === PROVINCE_GLOW_FILL_ID ||
+      layer.id === PROVINCE_HOVER_FILL_ID ||
+      layer.id === KABKOTA_GLOW_FILL_ID ||
+      layer.id === KABKOTA_HOVER_FILL_ID
+    ) {
+      continue;
+    }
     if (layer.type === "fill-extrusion" || layer.type === "fill") {
       map.setLayoutProperty(
         layer.id,
@@ -54,6 +72,7 @@ export function setupCommandMapLayers(params: {
   heatmapRamp: HeatmapRamp;
   fieldFlows: FieldFlowArc[];
   fieldArc3dLayerRef: { current: FieldArc3dLayer | null };
+  boundaryWall3dLayerRef: { current: BoundaryWall3dLayer | null };
 }) {
   const {
     map,
@@ -63,6 +82,7 @@ export function setupCommandMapLayers(params: {
     heatmapRamp,
     fieldFlows,
     fieldArc3dLayerRef,
+    boundaryWall3dLayerRef,
   } = params;
 
   map.setProjection({ type: "globe" });
@@ -234,6 +254,246 @@ export function setupCommandMapLayers(params: {
     );
   }
 
+  const hoverFilter: maplibregl.FilterSpecification = [
+    "==",
+    ["get", "dipaCode"],
+    "",
+  ];
+  const hoverHaloColor = heatmapRamp[1];
+  const hoverRimColor = isDarkStyle ? heatmapRamp[1] : heatmapRamp[2];
+
+  if (!map.getLayer(PROVINCE_HOVER_FILL_ID)) {
+    map.addLayer(
+      {
+        id: PROVINCE_HOVER_FILL_ID,
+        type: "fill",
+        source: PROVINCE_GLOW_SOURCE_ID,
+        filter: hoverFilter,
+        paint: {
+          "fill-color": hoverHaloColor,
+          "fill-opacity": isDarkStyle ? 0.16 : 0.12,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(PROVINCE_HOVER_HALO_ID)) {
+    map.addLayer(
+      {
+        id: PROVINCE_HOVER_HALO_ID,
+        type: "line",
+        source: PROVINCE_GLOW_SOURCE_ID,
+        filter: hoverFilter,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": hoverHaloColor,
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            3,
+            8,
+            5,
+            12,
+            8,
+            16,
+          ],
+          "line-blur": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            3,
+            6,
+            5,
+            9,
+            8,
+            12,
+          ],
+          "line-opacity": isDarkStyle ? 0.72 : 0.55,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(PROVINCE_HOVER_RIM_ID)) {
+    map.addLayer(
+      {
+        id: PROVINCE_HOVER_RIM_ID,
+        type: "line",
+        source: PROVINCE_GLOW_SOURCE_ID,
+        filter: hoverFilter,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": hoverRimColor,
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            3,
+            1.6,
+            5,
+            2.2,
+            8,
+            2.8,
+          ],
+          "line-opacity": 0.95,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  const kabEmpty = {
+    type: "FeatureCollection" as const,
+    features: [],
+  };
+  const kabHoverFilter: maplibregl.FilterSpecification = [
+    "==",
+    ["get", "normName"],
+    "",
+  ];
+
+  if (!map.getSource(KABKOTA_GLOW_SOURCE_ID)) {
+    map.addSource(KABKOTA_GLOW_SOURCE_ID, {
+      type: "geojson",
+      data: kabEmpty,
+    });
+  }
+
+  if (!map.getLayer(KABKOTA_GLOW_FILL_ID)) {
+    map.addLayer(
+      {
+        id: KABKOTA_GLOW_FILL_ID,
+        type: "fill",
+        source: KABKOTA_GLOW_SOURCE_ID,
+        paint: {
+          "fill-color": "rgba(0,0,0,0.001)",
+          "fill-opacity": 1,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(KABKOTA_BORDER_ID)) {
+    map.addLayer(
+      {
+        id: KABKOTA_BORDER_ID,
+        type: "line",
+        source: KABKOTA_GLOW_SOURCE_ID,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": isDarkStyle
+            ? "rgba(226, 232, 240, 0.14)"
+            : "rgba(15, 23, 42, 0.09)",
+          "line-width": 0.7,
+          "line-opacity": 0.8,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(KABKOTA_HOVER_FILL_ID)) {
+    map.addLayer(
+      {
+        id: KABKOTA_HOVER_FILL_ID,
+        type: "fill",
+        source: KABKOTA_GLOW_SOURCE_ID,
+        filter: kabHoverFilter,
+        paint: {
+          "fill-color": hoverHaloColor,
+          "fill-opacity": isDarkStyle ? 0.18 : 0.14,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(KABKOTA_HOVER_HALO_ID)) {
+    map.addLayer(
+      {
+        id: KABKOTA_HOVER_HALO_ID,
+        type: "line",
+        source: KABKOTA_GLOW_SOURCE_ID,
+        filter: kabHoverFilter,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": hoverHaloColor,
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            5,
+            8,
+            8,
+            12,
+            11,
+            16,
+          ],
+          "line-blur": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            5,
+            6,
+            8,
+            9,
+            11,
+            12,
+          ],
+          "line-opacity": isDarkStyle ? 0.78 : 0.6,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
+  if (!map.getLayer(KABKOTA_HOVER_RIM_ID)) {
+    map.addLayer(
+      {
+        id: KABKOTA_HOVER_RIM_ID,
+        type: "line",
+        source: KABKOTA_GLOW_SOURCE_ID,
+        filter: kabHoverFilter,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": hoverRimColor,
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            5,
+            1.6,
+            8,
+            2.2,
+            11,
+            2.8,
+          ],
+          "line-opacity": 0.96,
+        },
+      },
+      firstSymbolLayerId,
+    );
+  }
+
   if (!map.getSource(HEAT_CORE_SOURCE_ID)) {
     map.addSource(HEAT_CORE_SOURCE_ID, {
       type: "geojson",
@@ -327,6 +587,17 @@ export function setupCommandMapLayers(params: {
       },
       firstSymbolLayerId,
     );
+  }
+
+  if (!boundaryWall3dLayerRef.current) {
+    boundaryWall3dLayerRef.current = new BoundaryWall3dLayer(
+      BOUNDARY_WALL_3D_LAYER_ID,
+    );
+  }
+  if (!map.getLayer(BOUNDARY_WALL_3D_LAYER_ID)) {
+    map.addLayer(boundaryWall3dLayerRef.current, firstSymbolLayerId);
+  } else if (firstSymbolLayerId) {
+    map.moveLayer(BOUNDARY_WALL_3D_LAYER_ID, firstSymbolLayerId);
   }
 }
 
@@ -430,5 +701,115 @@ export function updateCommandMapLayerPaint(params: {
     | undefined;
   if (originSource) {
     originSource.setData(flowData.originCollection);
+  }
+}
+
+export function updateHoveredProvinceHighlight(
+  map: maplibregl.Map,
+  dipaCode: string | null,
+  heatmapRamp: HeatmapRamp,
+  currentStyle: string,
+) {
+  const isDarkStyle = currentStyle === OPENFREEMAP_DARK_STYLE;
+  const filter: maplibregl.FilterSpecification = [
+    "==",
+    ["get", "dipaCode"],
+    dipaCode ?? "",
+  ];
+  const haloColor = isDarkStyle ? heatmapRamp[0] : heatmapRamp[2];
+  const rimColor = isDarkStyle ? "#ffffff" : heatmapRamp[4];
+
+  if (map.getLayer(PROVINCE_HOVER_FILL_ID)) {
+    map.setFilter(PROVINCE_HOVER_FILL_ID, filter);
+    map.setPaintProperty(PROVINCE_HOVER_FILL_ID, "fill-color", "#ffffff");
+    map.setPaintProperty(
+      PROVINCE_HOVER_FILL_ID,
+      "fill-opacity",
+      isDarkStyle ? 0.13 : 0.2,
+    );
+  }
+  if (map.getLayer(PROVINCE_HOVER_HALO_ID)) {
+    map.setFilter(PROVINCE_HOVER_HALO_ID, filter);
+    map.setPaintProperty(PROVINCE_HOVER_HALO_ID, "line-color", haloColor);
+    map.setPaintProperty(
+      PROVINCE_HOVER_HALO_ID,
+      "line-opacity",
+      isDarkStyle ? 0.55 : 0.45,
+    );
+  }
+  if (map.getLayer(PROVINCE_HOVER_RIM_ID)) {
+    map.setFilter(PROVINCE_HOVER_RIM_ID, filter);
+    map.setPaintProperty(PROVINCE_HOVER_RIM_ID, "line-color", rimColor);
+    map.setPaintProperty(
+      PROVINCE_HOVER_RIM_ID,
+      "line-opacity",
+      isDarkStyle ? 0.82 : 0.85,
+    );
+    map.setPaintProperty(
+      PROVINCE_HOVER_RIM_ID,
+      "line-blur",
+      isDarkStyle ? 0.4 : 0.25,
+    );
+  }
+}
+
+export function updateKabkotaGeoJsonSource(
+  map: maplibregl.Map,
+  data: Parameters<maplibregl.GeoJSONSource["setData"]>[0],
+) {
+  const source = map.getSource(KABKOTA_GLOW_SOURCE_ID) as
+    | maplibregl.GeoJSONSource
+    | undefined;
+  if (source) {
+    source.setData(data);
+  }
+}
+
+export function updateHoveredKabkotaHighlight(
+  map: maplibregl.Map,
+  normName: string | null,
+  heatmapRamp: HeatmapRamp,
+  currentStyle: string,
+) {
+  const isDarkStyle = currentStyle === OPENFREEMAP_DARK_STYLE;
+  const filter: maplibregl.FilterSpecification = [
+    "==",
+    ["get", "normName"],
+    normName ?? "",
+  ];
+  const haloColor = isDarkStyle ? heatmapRamp[0] : heatmapRamp[2];
+  const rimColor = isDarkStyle ? "#ffffff" : heatmapRamp[4];
+
+  if (map.getLayer(KABKOTA_HOVER_FILL_ID)) {
+    map.setFilter(KABKOTA_HOVER_FILL_ID, filter);
+    map.setPaintProperty(KABKOTA_HOVER_FILL_ID, "fill-color", "#ffffff");
+    map.setPaintProperty(
+      KABKOTA_HOVER_FILL_ID,
+      "fill-opacity",
+      isDarkStyle ? 0.16 : 0.24,
+    );
+  }
+  if (map.getLayer(KABKOTA_HOVER_HALO_ID)) {
+    map.setFilter(KABKOTA_HOVER_HALO_ID, filter);
+    map.setPaintProperty(KABKOTA_HOVER_HALO_ID, "line-color", haloColor);
+    map.setPaintProperty(
+      KABKOTA_HOVER_HALO_ID,
+      "line-opacity",
+      isDarkStyle ? 0.62 : 0.5,
+    );
+  }
+  if (map.getLayer(KABKOTA_HOVER_RIM_ID)) {
+    map.setFilter(KABKOTA_HOVER_RIM_ID, filter);
+    map.setPaintProperty(KABKOTA_HOVER_RIM_ID, "line-color", rimColor);
+    map.setPaintProperty(
+      KABKOTA_HOVER_RIM_ID,
+      "line-opacity",
+      isDarkStyle ? 0.88 : 0.88,
+    );
+    map.setPaintProperty(
+      KABKOTA_HOVER_RIM_ID,
+      "line-blur",
+      isDarkStyle ? 0.35 : 0.25,
+    );
   }
 }

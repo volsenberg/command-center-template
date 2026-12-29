@@ -41,24 +41,19 @@ export function ProgramCard({
     >
       <Card
         className={cn(
-          "gap-1.5 rounded-xl border px-3 py-2.5 transition-all duration-150",
-          "bg-surface/95 hover:bg-surface dark:bg-zinc-900/90 dark:hover:bg-zinc-900",
+          "gap-1.5 rounded-xl border px-3 py-2.5 shadow-2xs transition-all duration-150",
           isSelected
-            ? "border-accent shadow-sm ring-2 ring-accent/25"
-            : isHovered
-              ? "border-accent/60 shadow-xs"
-              : "border-separator/80 hover:border-foreground/20",
+            ? categoryMeta.activeCardGradientClass
+            : cn(
+                categoryMeta.cardGradientClass,
+                isHovered
+                  ? "border-accent/60 shadow-xs"
+                  : categoryMeta.cardBorderClass,
+              ),
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Chip
-              size="sm"
-              variant="soft"
-              className="h-5.5 shrink-0 border border-separator/80 bg-background/80 px-2 font-mono text-[10px] font-bold tracking-wide text-foreground/80 tabular-nums uppercase"
-            >
-              {program.code}
-            </Chip>
             <span
               className={cn(
                 "flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-lg border shadow-2xs",

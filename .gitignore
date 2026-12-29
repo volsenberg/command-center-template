@@ -30,6 +30,11 @@ yarn-debug.log*
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite-journal
+db/d1-seed.sql
+
+# Local Cloudflare Wrangler config (keep personal domain & D1 ID out of public template; commit wrangler.jsonc.example)
+wrangler.jsonc
+.wrangler/
 
 # local imports
 *.csv

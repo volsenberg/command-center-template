@@ -89,6 +89,10 @@ export function ProgramListPanel({
 
   return (
     <aside
+      data-hud-edge={!embedded ? "left" : undefined}
+      data-hud-target-width={
+        !embedded ? (isSidebarOpen ? "sidebar-open" : "68") : undefined
+      }
       aria-label="Program and Agency Directory"
       className={cn(
         embedded
@@ -156,14 +160,14 @@ export function ProgramListPanel({
                   setSidebarMode(key === "agency" ? "agency" : "program")
                 }
               >
-                <Tabs.ListContainer>
+                <Tabs.ListContainer className="rounded-full">
                   <Tabs.List
                     aria-label="Sidebar Directory Mode"
-                    className="w-full"
+                    className="w-full rounded-full !bg-white dark:!bg-zinc-900 border border-separator/70 shadow-sm"
                   >
                     <Tabs.Tab
                       id="program"
-                      className="gap-1.5 text-xs font-semibold whitespace-nowrap"
+                      className="gap-1.5 text-xs font-semibold whitespace-nowrap data-[selected=true]:text-white"
                     >
                       <AppIcon
                         icon={Layers01Icon}
@@ -171,11 +175,11 @@ export function ProgramListPanel({
                         className="shrink-0"
                       />
                       Programs ({totalCount})
-                      <Tabs.Indicator />
+                      <Tabs.Indicator className="!bg-accent" />
                     </Tabs.Tab>
                     <Tabs.Tab
                       id="agency"
-                      className="gap-1.5 text-xs font-semibold whitespace-nowrap"
+                      className="gap-1.5 text-xs font-semibold whitespace-nowrap data-[selected=true]:text-white"
                     >
                       <AppIcon
                         icon={Building03Icon}
@@ -183,7 +187,7 @@ export function ProgramListPanel({
                         className="shrink-0"
                       />
                       Agencies ({totalAgencyCount})
-                      <Tabs.Indicator />
+                      <Tabs.Indicator className="!bg-accent" />
                     </Tabs.Tab>
                   </Tabs.List>
                 </Tabs.ListContainer>

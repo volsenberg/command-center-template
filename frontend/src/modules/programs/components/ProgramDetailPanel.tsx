@@ -550,14 +550,21 @@ export function ProgramDetailPanel({
           variant="ghost"
           onPress={toggleDetailPanelHidden}
           aria-label="Show detail panel"
-          className="h-10 gap-2 rounded-xl px-3 text-xs font-semibold text-foreground active:scale-95"
+          className="h-auto min-h-11 gap-2.5 rounded-xl px-3 py-1.5 text-left active:scale-95"
         >
-          <AppIcon icon={ArrowLeft01Icon} size={15} className="text-muted" />
+          <AppIcon icon={ArrowLeft01Icon} size={15} className="shrink-0 text-muted" />
           <span
             className="h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ backgroundColor: dotHex }}
           />
-          <span className="max-w-[160px] truncate">{title}</span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="max-w-[175px] truncate text-xs font-bold text-foreground">
+              {title}
+            </span>
+            <span className="truncate text-[10px] font-medium text-accent">
+              Click to open info panel
+            </span>
+          </span>
         </Button>
         <Button
           size="sm"
@@ -565,9 +572,9 @@ export function ProgramDetailPanel({
           variant="ghost"
           aria-label="Close selection"
           onPress={clearSelection}
-          className="h-10 w-10 rounded-xl text-muted hover:text-foreground active:scale-95"
+          className="h-11 w-11 shrink-0 rounded-xl bg-rose-500/12 text-rose-600 hover:bg-rose-500/20 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25 active:scale-95"
         >
-          <AppIcon icon={Cancel01Icon} size={16} />
+          <AppIcon icon={Cancel01Icon} size={17} />
         </Button>
       </div>
     );
@@ -797,22 +804,31 @@ export function ProgramDetailPanel({
       onToggleExpand={toggleDetailPanelExpanded}
       disableEscape={isOutputsModalOpen}
     >
-      {/* Dedicated Top Back Bar */}
-      {backBarProps && (
-        <div className="flex items-center justify-between gap-2 border-b border-separator/60 px-3 py-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={backBarProps.onPress}
-            className="h-10 min-w-0 gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-95"
-          >
-            <AppIcon icon={ArrowLeft01Icon} size={15} className="shrink-0" />
-            <span className="truncate">{backBarProps.label}</span>
-          </Button>
-          {backBarProps.rightBadge && (
-            <span className="shrink-0 font-mono text-[10px] text-muted">
-              {backBarProps.rightBadge}
-            </span>
+      {/* Dedicated Top Back & Hide Bar */}
+      {(backBarProps || !embedded) && (
+        <div className="flex items-center gap-2 border-b border-separator/60 px-3 py-2">
+          {backBarProps && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={backBarProps.onPress}
+              className="h-10 min-w-0 flex-1 justify-center gap-1.5 rounded-xl bg-rose-500/12 px-3 text-xs font-semibold text-rose-600 hover:bg-rose-500/20 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25 active:scale-95"
+            >
+              <AppIcon icon={ArrowLeft01Icon} size={15} className="shrink-0" />
+              <span className="truncate">{backBarProps.label}</span>
+            </Button>
+          )}
+          {!embedded && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Hide detail panel"
+              onPress={toggleDetailPanelHidden}
+              className="h-10 min-w-0 flex-1 justify-center gap-1.5 rounded-xl bg-accent/12 px-3 text-xs font-semibold text-accent hover:bg-accent/20 dark:bg-accent/15 dark:hover:bg-accent/25 active:scale-95"
+            >
+              <span className="truncate">Hide</span>
+              <AppIcon icon={ArrowRight01Icon} size={15} className="shrink-0" />
+            </Button>
           )}
         </div>
       )}
@@ -841,7 +857,7 @@ export function ProgramDetailPanel({
                 ? "Back to province"
                 : "Close inspector"
             }
-            showHide={!embedded}
+            showHide={false}
           />
         </div>
 

@@ -33,7 +33,10 @@ export function MapControlsHud({
   const dispatchCamera = useCommandCenterStore((s) => s.dispatchCamera);
 
   return (
-    <footer className="pointer-events-none relative z-20 flex shrink-0 items-center justify-between gap-2 lg:gap-3 select-none">
+    <footer
+      data-hud-edge="bottom"
+      className="pointer-events-none relative z-20 flex shrink-0 items-center justify-between gap-2 lg:gap-3 select-none"
+    >
       {/* Bottom-Left: Glossary & Location Search */}
       {onOpenGlossary || onOpenLocationSearch ? (
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 xl:gap-2">

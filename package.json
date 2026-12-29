@@ -17,7 +17,8 @@
     "typecheck": "pnpm --filter @command-center/backend typecheck && pnpm --filter @command-center/frontend typecheck",
     "lint": "eslint",
     "test": "pnpm --filter @command-center/backend test && pnpm --filter @command-center/frontend test",
-    "db:seed": "pnpm --filter @command-center/backend db:seed"
+    "db:seed": "pnpm --filter @command-center/backend db:seed",
+    "db:export-d1": "pnpm --filter @command-center/backend exec tsx scripts/export-d1-seed.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

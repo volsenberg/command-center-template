@@ -151,35 +151,39 @@ html.dark,
   border-radius: 9999px;
 }
 
-/* Command Center glassmorphic surfaces tuned for OpenFreeMap Liberty & Fiord */
+/* Command Center frosted glass surfaces tuned for OpenFreeMap Liberty & Fiord */
 #app-root .hud-glass,
 #app-portal-root .hud-glass {
-  background-color: color-mix(in oklab, var(--surface) 84%, transparent);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  background-color: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid rgb(15 23 42 / 0.11);
   box-shadow:
-    0 12px 32px -8px rgb(15 23 42 / 0.12),
-    0 2px 6px -1px rgb(15 23 42 / 0.06);
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    0 16px 36px -8px rgb(15 23 42 / 0.16),
+    0 4px 10px -2px rgb(15 23 42 / 0.08);
 }
 
 #app-root.dark .hud-glass,
 #app-portal-root.dark .hud-glass {
-  background-color: color-mix(in oklab, var(--surface) 82%, transparent);
-  border-color: color-mix(in oklab, var(--border) 60%, transparent);
+  background-color: color-mix(in oklab, var(--surface) 86%, transparent);
+  backdrop-filter: blur(28px) saturate(1.75) brightness(0.94);
+  -webkit-backdrop-filter: blur(28px) saturate(1.75) brightness(0.94);
+  border-color: rgb(255 255 255 / 0.12);
   box-shadow:
-    0 16px 40px -8px rgb(0 0 0 / 0.55),
-    0 2px 8px -1px rgb(0 0 0 / 0.35);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 20px 44px -10px rgb(0 0 0 / 0.65),
+    0 4px 12px -2px rgb(0 0 0 / 0.4);
 }
 
 #app-root .hud-glass-expanded,
 #app-portal-root .hud-glass-expanded {
-  background-color: color-mix(in oklab, var(--surface) 92%, transparent);
+  background-color: color-mix(in oklab, var(--surface) 88%, transparent);
 }
 
 #app-root.dark .hud-glass-expanded,
 #app-portal-root.dark .hud-glass-expanded {
-  background-color: color-mix(in oklab, var(--surface) 90%, transparent);
+  background-color: color-mix(in oklab, var(--surface) 92%, transparent);
 }
 
 /* MapLibre canvas & attribution refinements */

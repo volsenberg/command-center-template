@@ -15,7 +15,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["backend/**/*.{ts,mts}"],
+    files: ["backend/**/*.{ts,mts}", "worker/**/*.{ts,mts}"],
     languageOptions: {
       globals: {
         ...globals.node,

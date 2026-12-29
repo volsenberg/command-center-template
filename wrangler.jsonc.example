@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "command-center-template",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-03-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/health"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "command-center-template",
+      "database_id": "YOUR_D1_DATABASE_ID"
+    }
+  ]
+  // Optional: attach a Cloudflare Custom Domain on your zone
+  // "routes": [
+  //   {
+  //     "pattern": "command.example.com",
+  //     "custom_domain": true
+  //   }
+  // ]
+}

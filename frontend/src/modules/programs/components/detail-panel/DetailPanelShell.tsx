@@ -49,7 +49,14 @@ export function DetailPanelShell({
     : "Expand column view";
 
   return (
-    <div className={wrapperClass}>
+    <div
+      data-hud-edge={!embedded && !isExpanded ? "right" : undefined}
+      data-hud-target-width={
+        !embedded && !isExpanded ? "detail-normal" : undefined
+      }
+      data-hud-pad-extra={!embedded && !isExpanded ? "22" : undefined}
+      className={wrapperClass}
+    >
       {!embedded && (
         <Tooltip delay={250}>
           <Tooltip.Trigger

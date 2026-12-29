@@ -1,5 +1,5 @@
-import { Button, ScrollShadow, Tooltip } from "@heroui/react";
-import { Cancel01Icon, Layers01Icon } from "@hugeicons/core-free-icons";
+import { ScrollShadow, Tooltip } from "@heroui/react";
+import { Layers01Icon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/core/components/AppIcon";
 import { cn } from "@/core/utils/cn";
 import { useCommandCenterStore } from "@/modules/command-center/store/useCommandCenterStore";
@@ -9,7 +9,7 @@ import {
   PROGRAM_CATEGORY_META,
 } from "../data/category-meta";
 import type { PriorityPillar, PriorityProgram } from "../types";
-import { PROGRAM_CATEGORY_ICONS } from "../utils/category-icons";
+import { getProgramIcon, PROGRAM_CATEGORY_ICONS } from "../utils/category-icons";
 
 const PILLAR_RAIL_LABELS: Record<PriorityPillar, string> = {
   public_services: "Services",
@@ -28,10 +28,6 @@ export function CategoryFilterOverlay({
   const selectedCategory = useCommandCenterStore((s) => s.selectedCategory);
   const mapViewMode = useCommandCenterStore((s) => s.mapViewMode);
   const isFieldMode = mapViewMode === "field";
-  const setSelectedCategory = useCommandCenterStore(
-    (s) => s.setSelectedCategory,
-  );
-  const clearSelection = useCommandCenterStore((s) => s.clearSelection);
 
   const activeCategory = selectedProgram
     ? selectedProgram.category
@@ -40,7 +36,7 @@ export function CategoryFilterOverlay({
       : null;
 
   const activeHeadline = selectedProgram
-    ? `${selectedProgram.code} · ${selectedProgram.name}`
+    ? `${selectedProgram.code} - ${selectedProgram.name}`
     : selectedCategory !== "all"
       ? PROGRAM_CATEGORY_META[selectedCategory].label
       : null;
@@ -48,9 +44,11 @@ export function CategoryFilterOverlay({
   const activeCategoryMeta = activeCategory
     ? PROGRAM_CATEGORY_META[activeCategory]
     : null;
-  const activeHeadlineIcon = activeCategory
-    ? PROGRAM_CATEGORY_ICONS[activeCategory]
-    : null;
+  const activeHeadlineIcon = selectedProgram
+    ? getProgramIcon(selectedProgram.rawCode, selectedProgram.category)
+    : activeCategory
+      ? PROGRAM_CATEGORY_ICONS[activeCategory]
+      : null;
   const activeRamp = getCategoryHeatmapRamp(activeCategory);
 
   const hasActiveHeadline = Boolean(
@@ -63,35 +61,33 @@ export function CategoryFilterOverlay({
   return (
     <>
       {hasActiveHeadline && activeCategoryMeta && activeHeadlineIcon && (
-        <div className="pointer-events-auto absolute top-[calc(max(0.75rem,env(safe-area-inset-top))+60px)] xl:top-[calc(max(0.75rem,env(safe-area-inset-top))+68px)] left-1/2 z-10 hidden -translate-x-1/2 md:flex max-w-[min(420px,calc(100%-24rem))] items-center gap-2 rounded-2xl hud-glass py-1 pr-1 pl-2.5 select-none">
+        <div
+          data-hud-edge="top"
+          className="pointer-events-none absolute top-[calc(max(0.75rem,env(safe-area-inset-top))+60px)] xl:top-[calc(max(0.75rem,env(safe-area-inset-top))+68px)] left-1/2 z-10 hidden -translate-x-1/2 md:flex max-w-[min(640px,calc(100%-24rem))] items-center gap-1.5 rounded-full hud-glass p-1.5 select-none"
+        >
           <span
             className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border shadow-2xs",
+              "flex h-8 w-8 xl:h-9 xl:w-9 shrink-0 items-center justify-center rounded-full border shadow-2xs",
               activeCategoryMeta.softBadgeClass,
             )}
           >
-            <AppIcon icon={activeHeadlineIcon} size={14} />
+            <AppIcon icon={activeHeadlineIcon} size={17} />
           </span>
-          <span className="min-w-0 truncate text-xs font-bold tracking-tight text-foreground">
+          <span
+            className={cn(
+              "min-w-0 truncate rounded-full border px-3.5 py-1.5 text-sm xl:text-base font-extrabold tracking-wide shadow-2xs",
+              activeCategoryMeta.softBadgeClass,
+            )}
+          >
             {activeHeadline}
           </span>
-          <Button
-            size="sm"
-            isIconOnly
-            variant="ghost"
-            aria-label="Clear active filter"
-            onPress={() => {
-              clearSelection();
-              setSelectedCategory("all");
-            }}
-            className="h-9 w-9 min-w-9 shrink-0 rounded-xl text-muted hover:text-foreground active:scale-95"
-          >
-            <AppIcon icon={Cancel01Icon} size={15} />
-          </Button>
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+62px)] xl:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+70px)] left-1/2 z-10 hidden -translate-x-1/2 lg:flex max-w-full items-center gap-2.5 rounded-2xl hud-glass px-3.5 py-2 select-none [@media(max-height:540px)]:hidden">
+      <div
+        data-hud-edge="bottom"
+        className="pointer-events-none absolute bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+62px)] xl:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+70px)] left-1/2 z-10 hidden -translate-x-1/2 lg:flex max-w-full items-center gap-2.5 rounded-2xl hud-glass px-3.5 py-2 select-none [@media(max-height:540px)]:hidden"
+      >
         <span className="shrink-0 text-[11px] font-semibold text-foreground/85">
           Spend Share
         </span>
@@ -127,6 +123,7 @@ export function CategoryFilterRail({
 
   return (
     <aside
+      data-hud-edge="right"
       aria-label="Filter by Strategic Pillar"
       className="pointer-events-auto flex h-full w-[68px] shrink-0 flex-col rounded-3xl hud-glass overflow-hidden select-none"
     >

@@ -28,8 +28,21 @@ import {
   setupCommandMapLayers,
   syncSatelliteLayerVisibility,
   updateCommandMapLayerPaint,
+  updateHoveredKabkotaHighlight,
+  updateHoveredProvinceHighlight,
+  updateKabkotaGeoJsonSource,
 } from "../layers/commandMapLayers";
+import type { BoundaryWall3dLayer } from "../layers/boundaryWall3dLayer";
 import type { FieldArc3dLayer } from "../layers/fieldArc3dLayer";
+import {
+  EMPTY_FEATURE_COLLECTION,
+  ensureProvinceFeaturesLoaded,
+  findKabkotaFeatureNormName,
+  findKabkotaGeometry,
+  getKabkotaGeoJsonSync,
+  getProvinceGeometrySync,
+  loadKabkotaGeoJson,
+} from "../utils/boundary-geo-cache";
 import {
   buildFieldFlowGeoJson,
   getRegionBounds,
@@ -37,7 +50,10 @@ import {
 import {
   getHudSafePadding,
   getShareGlowColor,
+  KABKOTA_GLOW_FILL_ID,
+  normalizeKabkotaName,
   PROVINCE_GLOW_FILL_ID,
+  stripKabkotaPrefix,
 } from "../utils/map-styles";
 import { FieldSitePin } from "./FieldSitePin";
 import { MapMarkerPin } from "./MapMarkerPin";
@@ -77,6 +93,7 @@ export default function CommandMap({
   const heatmapRampRef = useRef<HeatmapRamp>(heatmapRamp);
   const fieldFlowsRef = useRef<FieldFlowArc[]>(fieldFlows);
   const fieldArc3dLayerRef = useRef<FieldArc3dLayer | null>(null);
+  const boundaryWall3dLayerRef = useRef<BoundaryWall3dLayer | null>(null);
   const markersRef = useRef<
     Map<string, { marker: maplibregl.Marker; element: HTMLDivElement }>
   >(new Map());
@@ -85,12 +102,19 @@ export default function CommandMap({
   >(new Map());
 
   const [isMapReady, setIsMapReady] = useState(false);
+  const [styleVersion, setStyleVersion] = useState(0);
+  const [kabkotaDataVersion, setKabkotaDataVersion] = useState(0);
+  const [hoveredKabkotaNormName, setHoveredKabkotaNormName] = useState<
+    string | null
+  >(null);
   const [selectedSiteId, setSelectedSiteId] = useState<string | null>(null);
   const [hoveredSiteId, setHoveredSiteId] = useState<string | null>(null);
 
   const selectedProvinceCode = useCommandCenterStore(
     (s) => s.selectedProvinceCode,
   );
+  const selectedProvinceCodeRef = useRef<string | null>(selectedProvinceCode);
+  const districtsRef = useRef<DistrictMapSummary[]>(districts);
   const selectedDistrictCode = useCommandCenterStore(
     (s) => s.selectedDistrictCode,
   );
@@ -132,11 +156,21 @@ export default function CommandMap({
 
   useEffect(() => {
     provincesRef.current = provinces;
+    districtsRef.current = districts;
+    selectedProvinceCodeRef.current = selectedProvinceCode;
     heatmapRef.current = heatmapGeoJson;
     heatmapRampRef.current = heatmapRamp;
     fieldFlowsRef.current = fieldFlows;
     isSatelliteModeRef.current = isSatelliteMode;
-  }, [provinces, heatmapGeoJson, heatmapRamp, fieldFlows, isSatelliteMode]);
+  }, [
+    provinces,
+    districts,
+    selectedProvinceCode,
+    heatmapGeoJson,
+    heatmapRamp,
+    fieldFlows,
+    isSatelliteMode,
+  ]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -188,6 +222,9 @@ export default function CommandMap({
 
     mapRef.current = map;
     let introTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastHoveredPolyCode: string | null = null;
+    let lastHoveredKabNorm: string | null = null;
+    let lastHoveredKabCode: string | null = null;
 
     map.on("style.load", () => {
       setupCommandMapLayers({
@@ -198,9 +235,14 @@ export default function CommandMap({
         heatmapRamp: heatmapRampRef.current,
         fieldFlows: fieldFlowsRef.current,
         fieldArc3dLayerRef,
+        boundaryWall3dLayerRef,
       });
 
+      lastHoveredPolyCode = null;
+      lastHoveredKabNorm = null;
+      lastHoveredKabCode = null;
       setIsMapReady(true);
+      setStyleVersion((v) => v + 1);
 
       if (!hasPlayedIntroRef.current) {
         hasPlayedIntroRef.current = true;
@@ -229,11 +271,10 @@ export default function CommandMap({
     });
 
     map.on("click", PROVINCE_GLOW_FILL_ID, (e) => {
-      if (heatmapRef.current.features.length === 0) return;
       const dipaCode = e.features?.[0]?.properties?.dipaCode as
         | string
         | undefined;
-      if (!dipaCode) return;
+      if (!dipaCode || dipaCode === selectedProvinceCodeRef.current) return;
       const match = provincesRef.current.find(
         (p) => p.provinceCode === dipaCode,
       );
@@ -242,14 +283,122 @@ export default function CommandMap({
       }
     });
 
-    map.on("mouseenter", PROVINCE_GLOW_FILL_ID, () => {
-      if (heatmapRef.current.features.length > 0) {
-        map.getCanvas().style.cursor = "pointer";
+    const findDistrictByProps = (
+      props:
+        | { normName?: string; name?: string; cityName?: string }
+        | undefined,
+    ) => {
+      if (!props) return undefined;
+      const targetNorm = normalizeKabkotaName(
+        props.normName ?? props.name ?? "",
+      );
+      if (!targetNorm) return undefined;
+
+      const exact = districtsRef.current.find(
+        (d) =>
+          normalizeKabkotaName(d.rawName) === targetNorm ||
+          normalizeKabkotaName(d.districtName) === targetNorm,
+      );
+      if (exact) return exact;
+
+      const targetBare = stripKabkotaPrefix(
+        props.cityName ? normalizeKabkotaName(props.cityName) : targetNorm,
+      );
+      if (!targetBare) return undefined;
+      const targetIsKota = targetNorm.startsWith("KOTA");
+      const targetIsKab = targetNorm.startsWith("KAB");
+
+      return districtsRef.current.find((d) => {
+        const dRaw = normalizeKabkotaName(d.rawName);
+        const dDisp = normalizeKabkotaName(d.districtName);
+        const matchesBare =
+          stripKabkotaPrefix(dRaw) === targetBare ||
+          stripKabkotaPrefix(dDisp) === targetBare;
+        if (!matchesBare) return false;
+        if (targetIsKota && (dRaw.startsWith("KAB") || dDisp.startsWith("KAB")))
+          return false;
+        if (
+          targetIsKab &&
+          (dRaw.startsWith("KOTA") || dDisp.startsWith("KOTA"))
+        )
+          return false;
+        return true;
+      });
+    };
+
+    map.on("mousemove", KABKOTA_GLOW_FILL_ID, (e) => {
+      if (!selectedProvinceCodeRef.current) return;
+      const props = e.features?.[0]?.properties as
+        | { normName?: string; name?: string; cityName?: string }
+        | undefined;
+      const normName = props?.normName ?? null;
+      const match = findDistrictByProps(props);
+      const nextNorm = match ? normName : null;
+      const nextCode = match ? match.districtCode : null;
+      map.getCanvas().style.cursor = match ? "pointer" : "";
+      if (nextNorm !== lastHoveredKabNorm || nextCode !== lastHoveredKabCode) {
+        lastHoveredKabNorm = nextNorm;
+        lastHoveredKabCode = nextCode;
+        setHoveredKabkotaNormName(nextNorm);
+        setHoveredDistrict(nextCode);
+      }
+      if (lastHoveredPolyCode !== null) {
+        lastHoveredPolyCode = null;
+        setHoveredProvince(null);
+      }
+    });
+
+    map.on("mouseleave", KABKOTA_GLOW_FILL_ID, () => {
+      map.getCanvas().style.cursor = "";
+      if (lastHoveredKabNorm !== null || lastHoveredKabCode !== null) {
+        lastHoveredKabNorm = null;
+        lastHoveredKabCode = null;
+        setHoveredKabkotaNormName(null);
+        setHoveredDistrict(null);
+      }
+    });
+
+    map.on("click", KABKOTA_GLOW_FILL_ID, (e) => {
+      if (!selectedProvinceCodeRef.current) return;
+      const props = e.features?.[0]?.properties as
+        | { normName?: string; name?: string; cityName?: string }
+        | undefined;
+      const match = findDistrictByProps(props);
+      if (match) {
+        selectDistrict(match.districtCode, match.coordinates);
+      }
+    });
+
+    map.on("mousemove", PROVINCE_GLOW_FILL_ID, (e) => {
+      if (selectedProvinceCodeRef.current) {
+        const dipaCode =
+          (e.features?.[0]?.properties?.dipaCode as string | undefined) ?? null;
+        if (dipaCode === selectedProvinceCodeRef.current) {
+          if (lastHoveredPolyCode !== null) {
+            lastHoveredPolyCode = null;
+            setHoveredProvince(null);
+          }
+          return;
+        }
+      }
+      const dipaCode =
+        (e.features?.[0]?.properties?.dipaCode as string | undefined) ?? null;
+      const hasProvince =
+        Boolean(dipaCode) &&
+        provincesRef.current.some((p) => p.provinceCode === dipaCode);
+      map.getCanvas().style.cursor = hasProvince ? "pointer" : "";
+      if (dipaCode !== lastHoveredPolyCode) {
+        lastHoveredPolyCode = dipaCode;
+        setHoveredProvince(hasProvince ? dipaCode : null);
       }
     });
 
     map.on("mouseleave", PROVINCE_GLOW_FILL_ID, () => {
       map.getCanvas().style.cursor = "";
+      if (lastHoveredPolyCode !== null) {
+        lastHoveredPolyCode = null;
+        setHoveredProvince(null);
+      }
     });
 
     map.on("click", () => {
@@ -274,20 +423,26 @@ export default function CommandMap({
       mapRef.current = null;
       hasPlayedIntroRef.current = false;
     };
-  }, [setIsGlobeMode, selectProvince]);
+  }, [
+    setIsGlobeMode,
+    selectProvince,
+    selectDistrict,
+    setHoveredProvince,
+    setHoveredDistrict,
+  ]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || targetStyle === currentStyleRef.current) return;
     currentStyleRef.current = targetStyle;
-    map.setStyle(targetStyle);
+    map.setStyle(targetStyle, { diff: false });
   }, [targetStyle]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapReady) return;
     syncSatelliteLayerVisibility(map, isSatelliteMode);
-  }, [isSatelliteMode, isMapReady]);
+  }, [isSatelliteMode, isMapReady, styleVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -300,7 +455,178 @@ export default function CommandMap({
       fieldFlows,
       fieldArc3dLayer: fieldArc3dLayerRef.current,
     });
-  }, [heatmapGeoJson, heatmapRamp, fieldFlows, isMapReady]);
+  }, [heatmapGeoJson, heatmapRamp, fieldFlows, isMapReady, styleVersion]);
+
+  // Highlight hovered or selected province polygon with glowing edges
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapReady) return;
+    const activeProvince = hoveredProvinceCode ?? selectedProvinceCode;
+    updateHoveredProvinceHighlight(
+      map,
+      activeProvince,
+      heatmapRamp,
+      currentStyleRef.current,
+    );
+  }, [
+    hoveredProvinceCode,
+    selectedProvinceCode,
+    heatmapRamp,
+    isMapReady,
+    styleVersion,
+  ]);
+
+  // Lazy-load district boundaries for the selected province
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapReady) return;
+
+    if (!selectedProvinceCode) {
+      updateKabkotaGeoJsonSource(map, EMPTY_FEATURE_COLLECTION);
+      setHoveredKabkotaNormName(null);
+      return;
+    }
+
+    const cached = getKabkotaGeoJsonSync(selectedProvinceCode);
+    if (cached) {
+      updateKabkotaGeoJsonSource(map, cached);
+      return;
+    }
+
+    let cancelled = false;
+    loadKabkotaGeoJson(selectedProvinceCode).then((data) => {
+      if (cancelled) return;
+      if (
+        mapRef.current &&
+        selectedProvinceCodeRef.current === selectedProvinceCode
+      ) {
+        updateKabkotaGeoJsonSource(mapRef.current, data);
+        setKabkotaDataVersion((v) => v + 1);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProvinceCode, isMapReady, styleVersion]);
+
+  // Highlight hovered or selected district polygon with glowing edges
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapReady) return;
+    let activeNorm = hoveredKabkotaNormName;
+    const targetDistCode = hoveredDistrictCode ?? selectedDistrictCode;
+    if (!activeNorm && targetDistCode) {
+      const dist = districts.find((d) => d.districtCode === targetDistCode);
+      if (dist) {
+        const candidate =
+          normalizeKabkotaName(dist.rawName) ||
+          normalizeKabkotaName(dist.districtName);
+        activeNorm =
+          (selectedProvinceCode
+            ? findKabkotaFeatureNormName(
+                getKabkotaGeoJsonSync(selectedProvinceCode),
+                candidate,
+              )
+            : null) ?? candidate;
+      }
+    }
+    updateHoveredKabkotaHighlight(
+      map,
+      selectedProvinceCode ? activeNorm : null,
+      heatmapRamp,
+      currentStyleRef.current,
+    );
+  }, [
+    hoveredKabkotaNormName,
+    hoveredDistrictCode,
+    selectedDistrictCode,
+    selectedProvinceCode,
+    districts,
+    heatmapRamp,
+    isMapReady,
+    styleVersion,
+    kabkotaDataVersion,
+  ]);
+
+  // 3D glowing boundary wall on active/hovered province or district
+  useEffect(() => {
+    const wallLayer = boundaryWall3dLayerRef.current;
+    if (!wallLayer || !isMapReady) return;
+    const isDark = currentStyleRef.current === OPENFREEMAP_DARK_STYLE;
+    const glowHex = isDark ? heatmapRamp[1] : heatmapRamp[3];
+
+    if (selectedProvinceCode) {
+      let activeNorm = hoveredKabkotaNormName;
+      const targetDistCode = hoveredDistrictCode ?? selectedDistrictCode;
+      if (!activeNorm && targetDistCode) {
+        const dist = districts.find((d) => d.districtCode === targetDistCode);
+        if (dist) {
+          activeNorm =
+            normalizeKabkotaName(dist.rawName) ||
+            normalizeKabkotaName(dist.districtName);
+        }
+      }
+      if (activeNorm) {
+        const geom = findKabkotaGeometry(
+          getKabkotaGeoJsonSync(selectedProvinceCode),
+          activeNorm,
+        );
+        if (geom) {
+          wallLayer.updateGeometry(
+            `kab:${selectedProvinceCode}:${activeNorm}`,
+            geom,
+            glowHex,
+            isDark,
+          );
+          return;
+        }
+      }
+    }
+
+    const targetProvinceCode = hoveredProvinceCode ?? selectedProvinceCode;
+    if (!targetProvinceCode) {
+      wallLayer.clear();
+      return;
+    }
+
+    let cancelled = false;
+    const applyProvinceWall = () => {
+      if (cancelled || !boundaryWall3dLayerRef.current) return;
+      const geom = getProvinceGeometrySync(targetProvinceCode);
+      if (geom) {
+        boundaryWall3dLayerRef.current.updateGeometry(
+          `prov:${targetProvinceCode}`,
+          geom,
+          glowHex,
+          isDark,
+        );
+      } else {
+        boundaryWall3dLayerRef.current.clear();
+      }
+    };
+
+    if (getProvinceGeometrySync(targetProvinceCode)) {
+      applyProvinceWall();
+    } else {
+      ensureProvinceFeaturesLoaded().then(applyProvinceWall);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isMapReady,
+    heatmapRamp,
+    selectedProvinceCode,
+    selectedDistrictCode,
+    hoveredProvinceCode,
+    hoveredDistrictCode,
+    hoveredKabkotaNormName,
+    districts,
+    styleVersion,
+    kabkotaDataVersion,
+  ]);
 
   const { markerElements, siteMarkerElements } = useMapMarkers({
     mapRef,

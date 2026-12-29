@@ -6,6 +6,108 @@ import type {
   FieldSitePoint,
   IndonesiaRegion,
 } from "@/modules/programs/types";
+import type { PolygonGeometry } from "./boundary-geo-cache";
+import { getHudSafePadding } from "./map-styles";
+
+export function getGeometryBounds(
+  geometry: PolygonGeometry,
+): maplibregl.LngLatBounds | null {
+  const bounds = new maplibregl.LngLatBounds();
+
+  const extendRing = (ring: number[][]) => {
+    for (const coord of ring) {
+      if (
+        coord.length >= 2 &&
+        Number.isFinite(coord[0]) &&
+        Number.isFinite(coord[1])
+      ) {
+        bounds.extend([coord[0], coord[1]]);
+      }
+    }
+  };
+
+  if (geometry.type === "Polygon") {
+    for (const ring of geometry.coordinates) {
+      extendRing(ring);
+    }
+  } else {
+    for (const poly of geometry.coordinates) {
+      for (const ring of poly) {
+        extendRing(ring);
+      }
+    }
+  }
+
+  return bounds.isEmpty() ? null : bounds;
+}
+
+export function computeBoundsFocusCamera(params: {
+  bounds: maplibregl.LngLatBounds;
+  pitch: number;
+  maxZoom: number;
+  minZoom?: number;
+  containerEl?: HTMLElement | null;
+  mode?: "region" | "focus" | "national";
+}): {
+  center: [number, number];
+  zoom: number;
+  padding: maplibregl.PaddingOptions;
+} {
+  const {
+    bounds,
+    pitch,
+    maxZoom,
+    minZoom = 4.2,
+    containerEl,
+    mode = "focus",
+  } = params;
+
+  const vw =
+    containerEl?.clientWidth ||
+    (typeof window !== "undefined" ? window.innerWidth : 1440);
+  const vh =
+    containerEl?.clientHeight ||
+    (typeof window !== "undefined" ? window.innerHeight : 900);
+
+  const padding = getHudSafePadding(mode, containerEl);
+  const padLeft = padding.left ?? 0;
+  const padRight = padding.right ?? 0;
+  const padTop = padding.top ?? 0;
+  const padBottom = padding.bottom ?? 0;
+
+  const stageW = Math.max(220, vw - padLeft - padRight);
+  const stageH = Math.max(180, vh - padTop - padBottom);
+
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  const south = bounds.getSouth();
+  const north = bounds.getNorth();
+  const centerLon = (west + east) / 2;
+
+  const lonSpan = Math.max(east - west, 0.01);
+  const latSpan = Math.max(north - south, 0.01);
+
+  const pitchRad = (Math.max(0, pitch) * Math.PI) / 180;
+  const sinPitch = Math.sin(pitchRad);
+  const centerLat = (south + north) / 2 - latSpan * 0.045 * sinPitch;
+  const cosLat = Math.max(0.2, Math.cos((centerLat * Math.PI) / 180));
+  const pitchVerticalFactor = 1.0 - 0.08 * sinPitch;
+
+  const fillX = 0.85;
+  const fillY = 0.82;
+
+  const zLon = Math.log2((stageW * fillX * 360) / (512 * lonSpan));
+  const zLat = Math.log2(
+    (stageH * fillY * 360 * cosLat) / (512 * latSpan * pitchVerticalFactor),
+  );
+  const zoom = Math.max(minZoom, Math.min(maxZoom, zLon, zLat));
+
+  return {
+    center: [centerLon, centerLat],
+    zoom,
+    padding,
+  };
+}
 
 export function buildCurvedArcCoords(
   src: [number, number],
